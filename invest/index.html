@@ -24,18 +24,21 @@
   <link rel="stylesheet" href="https://cdn.superphone.io/widgets/widget.css" />
   <script src="https://cdn.superphone.io/widgets/widget.min.js"></script>
 
+  <script src="../track.js"></script>
   <script type="text/javascript">
     window.sp = {
       widgetHash: 'Gnk1L9',
       type: 'page',
     }
 
-    // function formError(xhr, textStatus) {
-    //   // Custom code Form error
-    // }
-    // function formSuccess(result) {
-    //   // Custom code Form success
-    // }
+    // Which link this page is: instagram, youtube or other
+    var SOURCE = 'other';
+    // SuperPhone calls this once the number is saved
+    function formSuccess() {
+      window.xkCount && xkCount('number', SOURCE);
+      document.getElementById('superphone-widget-description').innerHTML = "GOT IT. CHECK YOUR TEXTS,<br>I JUST SENT YOU THE NEXT STEP.";
+      document.getElementById('addContact').style.display = 'none';
+    }
   </script>
 
   <style>
@@ -114,6 +117,7 @@
   </div>
 
   <script>
+    window.xkVisit && xkVisit('visit', SOURCE);
     window.onload = function () {
       document.getElementById('phone').focus();
     };

@@ -61,7 +61,7 @@
     <p>One quick question before you pick a time. WealthPlan membership is a four-figure investment. Which best describes you?</p>
     <a class="choice main" data-answer="Ready now" href="https://calendly.com/xavierkeyz/wealthplan-club-discovery">Ready now</a>
     <button type="button" class="choice" id="later">Ready in 30-60 days</button>
-    <a class="choice" href="https://www.youtube.com/@CoachXavierWP?sub_confirmation=1">Not right now, show me the free videos</a>
+    <a class="choice" id="notnow" href="https://www.youtube.com/@CoachXavierWP?sub_confirmation=1">Not right now, show me the free videos</a>
     </section>
     <form id="lead" hidden novalidate>
       <p>Drop your number and I'll text you when you're ready:</p>
@@ -83,6 +83,7 @@
       <a class="choice main" href="https://www.youtube.com/@CoachXavierWP?sub_confirmation=1">Watch and subscribe on YouTube</a>
     </section>
   </main>
+  <script src="../track.js"></script>
   <script src="../phone/js/intlTelInput.min.js"></script>
   <script>
     (function () {
@@ -98,6 +99,7 @@
       });
 
       var $ = function (id) { return document.getElementById(id); };
+      if (window.xkVisit) { xkVisit('apply', 'other'); $('notnow').addEventListener('click', function () { xkVisit('notnow', 'other'); }); }
       var source = [incoming.get('utm_source'), incoming.get('utm_campaign')].filter(Boolean).join(' ') || 'textxavierkeyz';
       function show(id) { ['ask', 'lead', 'done'].forEach(function (x) { $(x).hidden = x !== id; }); }
       var iti = window.intlTelInput ? window.intlTelInput($('mb'), { initialCountry: 'us', preferredCountries: ['us', 'gb', 'ca'], separateDialCode: true, utilsScript: '../phone/js/utils.js' }) : null;

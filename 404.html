@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Text Xavier Keyz</title>
+  <meta name="robots" content="noindex">
+  <!-- Links here are case sensitive. If someone types /investig or /INVESTYT, send them to the right page. Anything else goes to the home page. -->
+  <script>
+    (function () {
+      var pages = { investig: 'investIG', investyt: 'investYT', invest: 'invest', music: 'music', apply: 'apply', qualify: 'qualify', start: 'start' };
+      var asked = location.pathname.split('/')[1].toLowerCase();
+      location.replace('/' + (pages[asked] ? pages[asked] + '/' : '') + location.search);
+    })();
+  </script>
+</head>
+<body><a href="/">Text Xavier Keyz</a></body>
+</html>
