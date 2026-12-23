@@ -10,6 +10,8 @@
        Ready in 30-60 days -> leaves a first name + number. iamkeyz.com/api/lead saves it, tags them "30-60 Day Lead" in SuperPhone
                               and shows them on relationships.iamkeyz.com -> Leads (code: iamkeyz-site, worker/leads.ts).
        Not right now       -> Coach Xavier's YouTube channel, with the subscribe prompt. -->
+  <!-- Same country-flag phone box as textxavierkeyz.com (intl-tel-input 17.0.16, MIT) -->
+  <link rel="stylesheet" href="../phone/css/intlTelInput.min.css">
   <style>
     @import url("https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500&display=swap");
     * { box-sizing: border-box; }
@@ -25,7 +27,17 @@
     label { display: block; margin: 14px 0 6px; font-size: 16px; font-weight: 400; }
     input:not([type=checkbox]) { width: 100%; padding: 14px; border: 1px solid #fff; border-radius: 0; background: rgba(0,0,0,.35); color: #fff; font: 400 19px Oswald, Arial, sans-serif; }
     input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-    .hint { display: block; margin-top: 6px; font-size: 14px; color: #ddd; }
+    input::placeholder { color: #ddd; opacity: 1; }
+    .bar { display: flex; margin-top: 12px; border: 1px solid #fff; background: rgba(0,0,0,.35); }
+    .bar .iti { flex: 1; min-width: 0; }
+    .bar input:not([type=checkbox]) { border: 0; background: none; }
+    .bar button { flex: none; padding: 0 22px; border: 0; background: #eee; color: #000; font: 500 14px Oswald, Arial, sans-serif; letter-spacing: 3px; cursor: pointer; }
+    .bar button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .iti__flag { background-image: url(../phone/img/flags.png); }
+    @media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2) { .iti__flag { background-image: url(../phone/img/flags@2x.png); } }
+    .iti__arrow { border-top-color: #fff; } .iti__arrow--up { border-bottom-color: #fff; }
+    .iti__country-list, .iti__country-list * { color: #111; font-family: Arial, sans-serif; font-weight: 400; }
+    .iti__country-list .iti__dial-code { color: #666; } .iti__country-list { font-size: 15px; }
     .ok { display: flex; gap: 10px; align-items: flex-start; margin-top: 18px; font: 300 14px/1.45 Arial, sans-serif; }
     .ok input { flex: none; width: 22px; height: 22px; margin: 0; }
     .trap { position: absolute; left: -9999px; }
@@ -49,16 +61,15 @@
     <a class="choice" href="https://www.youtube.com/@CoachXavierWP?sub_confirmation=1">Not right now, show me the free videos</a>
     </section>
     <form id="lead" hidden novalidate>
-      <p>Perfect. Leave your number and I'll check in with you when you're ready.</p>
-      <label for="fn">First name</label>
-      <input id="fn" name="firstName" autocomplete="given-name" maxlength="60" required>
-      <label for="mb">Mobile number</label>
-      <input id="mb" name="mobile" type="tel" inputmode="tel" autocomplete="tel" maxlength="25" required>
-      <small class="hint">Outside the US? Start with + and your country code.</small>
+      <p>Drop your number and I'll text you when you're ready:</p>
+      <input id="fn" name="firstName" aria-label="First name" placeholder="First name" autocomplete="given-name" maxlength="60" required>
+      <div class="bar">
+        <input id="mb" name="mobile" type="tel" inputmode="tel" aria-label="Mobile number" placeholder="Mobile #" autocomplete="tel" maxlength="25" required>
+        <button id="send">SUBMIT</button>
+      </div>
       <div class="trap" aria-hidden="true"><label for="ws">Website</label><input id="ws" name="website" tabindex="-1" autocomplete="off"></div>
       <label class="ok"><input type="checkbox" id="ok"> <span>I agree to get texts from Coach Xavier, including follow-ups and offers. Message and data rates may apply. Reply STOP to opt out. Consent isn't a condition of purchase.</span></label>
       <div id="err" role="alert"></div>
-      <button class="choice main" id="send">Keep me posted</button>
       <button type="button" class="back" id="back">Go back</button>
     </form>
     <section id="done" tabindex="-1" hidden>
@@ -66,6 +77,7 @@
       <a class="choice main" href="https://www.youtube.com/@CoachXavierWP?sub_confirmation=1">Watch and subscribe on YouTube</a>
     </section>
   </main>
+  <script src="../phone/js/intlTelInput.min.js"></script>
   <script>
     (function () {
       var incoming = new URLSearchParams(window.location.search);
@@ -82,6 +94,15 @@
       var $ = function (id) { return document.getElementById(id); };
       var source = [incoming.get('utm_source'), incoming.get('utm_campaign')].filter(Boolean).join(' ') || 'textxavierkeyz';
       function show(id) { ['ask', 'lead', 'done'].forEach(function (x) { $(x).hidden = x !== id; }); }
+      var iti = window.intlTelInput ? window.intlTelInput($('mb'), { initialCountry: 'us', preferredCountries: ['us', 'gb', 'ca'], separateDialCode: true, utilsScript: '../phone/js/utils.js' }) : null;
+      function number() {
+        var raw = $('mb').value.trim();
+        if (!iti || raw.charAt(0) === '+') return raw;
+        var full = iti.getNumber(); // needs utils.js, which loads just after the page
+        if (full.charAt(0) === '+') return full;
+        var code = iti.getSelectedCountryData().dialCode || '1', d = raw.replace(/\D/g, '');
+        return code === '1' && d.length === 11 && d.charAt(0) === '1' ? '+' + d : '+' + code + d.replace(/^0+/, '');
+      }
       $('later').addEventListener('click', function () { show('lead'); $('fn').focus(); });
       $('back').addEventListener('click', function () { show('ask'); });
       $('lead').addEventListener('submit', function (e) {
@@ -89,19 +110,19 @@
         var err = $('err'), send = $('send');
         err.textContent = '';
         if (!$('fn').value.trim()) { err.textContent = 'Add your first name.'; $('fn').focus(); return; }
-        if ($('mb').value.replace(/\D/g, '').length < 10) { err.textContent = "That number doesn't look right. Please check it."; $('mb').focus(); return; }
+        if (number().replace(/\D/g, '').length < 9) { err.textContent = "That number doesn't look right. Please check it."; $('mb').focus(); return; }
         if (!$('ok').checked) { err.textContent = 'Please check the box so I can text you.'; $('ok').focus(); return; }
-        send.disabled = true; send.textContent = 'Sending...';
+        send.disabled = true; send.textContent = '...';
         fetch('https://iamkeyz.com/api/lead', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ firstName: $('fn').value, mobile: $('mb').value, consent: true, source: source, website: $('ws').value })
+          body: JSON.stringify({ firstName: $('fn').value, mobile: number(), consent: true, source: source, website: $('ws').value })
         }).then(function (r) { return r.json(); }).then(function (j) {
           if (!j.ok) throw new Error(j.error || '');
           show('done'); $('done').focus();
         }).catch(function (x) {
           err.textContent = x instanceof TypeError || !x.message ? 'Something went wrong. Please try again.' : x.message;
-        }).then(function () { send.disabled = false; send.textContent = 'Keep me posted'; });
+        }).then(function () { send.disabled = false; send.textContent = 'SUBMIT'; });
       });
     })();
   </script>
