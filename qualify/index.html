@@ -6,8 +6,10 @@
   <title>Coach Xav | Book your free call</title>
   <meta name="robots" content="noindex">
   <!-- One question before the calendar.
-       Ready now / 30-60 days -> Calendly discovery call, with the answer filled in (a5 = 5th question on the Calendly form).
-       Not right now          -> Coach Xavier's YouTube channel. -->
+       Ready now           -> Calendly discovery call, with the answer filled in (a5 = 5th question on the Calendly form).
+       Ready in 30-60 days -> leaves a first name + number. iamkeyz.com/api/lead saves it, tags them "30-60 Day Lead" in SuperPhone
+                              and shows them on relationships.iamkeyz.com -> Leads (code: iamkeyz-site, worker/leads.ts).
+       Not right now       -> Coach Xavier's YouTube channel, with the subscribe prompt. -->
   <style>
     @import url("https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500&display=swap");
     * { box-sizing: border-box; }
@@ -17,18 +19,52 @@
     main { width: 100%; max-width: 460px; }
     h1 { margin: 0 0 8px; font-size: 36px; font-weight: 300; text-transform: uppercase; }
     p { margin: 0 0 24px; font-size: 21px; line-height: 1.4; }
-    a.choice { display: block; margin: 12px 0; padding: 16px 18px; border: 1px solid #fff; color: #fff; font-size: 19px; font-weight: 400; text-decoration: none; background: rgba(0,0,0,.25); }
-    a.choice.main { background: #eee; color: #000; border-color: #eee; }
-    a.choice:hover, a.choice:focus-visible { background: #fff; color: #000; outline: 2px solid #fff; outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    form { text-align: left; }
+    form p { text-align: center; }
+    label { display: block; margin: 14px 0 6px; font-size: 16px; font-weight: 400; }
+    input:not([type=checkbox]) { width: 100%; padding: 14px; border: 1px solid #fff; border-radius: 0; background: rgba(0,0,0,.35); color: #fff; font: 400 19px Oswald, Arial, sans-serif; }
+    input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .hint { display: block; margin-top: 6px; font-size: 14px; color: #ddd; }
+    .ok { display: flex; gap: 10px; align-items: flex-start; margin-top: 18px; font: 300 14px/1.45 Arial, sans-serif; }
+    .ok input { flex: none; width: 22px; height: 22px; margin: 0; }
+    .trap { position: absolute; left: -9999px; }
+    #err { min-height: 24px; margin-top: 12px; font: 400 15px/1.5 Arial, sans-serif; color: #ffd0d0; }
+    #done:focus { outline: none; }
+    button.choice, button.back { width: 100%; font-family: inherit; cursor: pointer; }
+    button.back { padding: 12px; border: 0; background: none; color: #fff; font-size: 16px; font-weight: 300; text-decoration: underline; }
+    button:disabled { opacity: .6; cursor: default; }
+    .choice { display: block; margin: 12px 0; padding: 16px 18px; border: 1px solid #fff; color: #fff; font-size: 19px; font-weight: 400; text-decoration: none; background: rgba(0,0,0,.25); }
+    .choice.main { background: #eee; color: #000; border-color: #eee; }
+    .choice:hover, .choice:focus-visible { background: #fff; color: #000; outline: 2px solid #fff; outline-offset: 3px; }
   </style>
 </head>
 <body>
   <main>
     <h1>Coach Xav</h1>
+    <section id="ask">
     <p>One quick question before you pick a time. WealthPlan membership is a four-figure investment. Which best describes you?</p>
     <a class="choice main" data-answer="Ready now" href="https://calendly.com/xavierkeyz/wealthplan-club-discovery">Ready now</a>
-    <a class="choice" data-answer="Ready in 30-60 days" href="https://calendly.com/xavierkeyz/wealthplan-club-discovery">Ready in 30-60 days</a>
+    <button type="button" class="choice" id="later">Ready in 30-60 days</button>
     <a class="choice" href="https://www.youtube.com/@CoachXavierWP?sub_confirmation=1">Not right now, show me the free videos</a>
+    </section>
+    <form id="lead" hidden novalidate>
+      <p>Perfect. Leave your number and I'll check in with you when you're ready.</p>
+      <label for="fn">First name</label>
+      <input id="fn" name="firstName" autocomplete="given-name" maxlength="60" required>
+      <label for="mb">Mobile number</label>
+      <input id="mb" name="mobile" type="tel" inputmode="tel" autocomplete="tel" maxlength="25" required>
+      <small class="hint">Outside the US? Start with + and your country code.</small>
+      <div class="trap" aria-hidden="true"><label for="ws">Website</label><input id="ws" name="website" tabindex="-1" autocomplete="off"></div>
+      <label class="ok"><input type="checkbox" id="ok"> <span>I agree to get texts from Coach Xavier, including follow-ups and offers. Message and data rates may apply. Reply STOP to opt out. Consent isn't a condition of purchase.</span></label>
+      <div id="err" role="alert"></div>
+      <button class="choice main" id="send">Keep me posted</button>
+      <button type="button" class="back" id="back">Go back</button>
+    </form>
+    <section id="done" tabindex="-1" hidden>
+      <p>You're in. I'll check in with you soon. Until then, start with my free videos.</p>
+      <a class="choice main" href="https://www.youtube.com/@CoachXavierWP?sub_confirmation=1">Watch and subscribe on YouTube</a>
+    </section>
   </main>
   <script>
     (function () {
@@ -41,6 +77,31 @@
         if (!url.searchParams.has('utm_source')) url.searchParams.set('utm_source', 'textxavierkeyz');
         url.searchParams.set('a5', link.getAttribute('data-answer'));
         link.href = url.toString();
+      });
+
+      var $ = function (id) { return document.getElementById(id); };
+      var source = [incoming.get('utm_source'), incoming.get('utm_campaign')].filter(Boolean).join(' ') || 'textxavierkeyz';
+      function show(id) { ['ask', 'lead', 'done'].forEach(function (x) { $(x).hidden = x !== id; }); }
+      $('later').addEventListener('click', function () { show('lead'); $('fn').focus(); });
+      $('back').addEventListener('click', function () { show('ask'); });
+      $('lead').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var err = $('err'), send = $('send');
+        err.textContent = '';
+        if (!$('fn').value.trim()) { err.textContent = 'Add your first name.'; $('fn').focus(); return; }
+        if ($('mb').value.replace(/\D/g, '').length < 10) { err.textContent = "That number doesn't look right. Please check it."; $('mb').focus(); return; }
+        if (!$('ok').checked) { err.textContent = 'Please check the box so I can text you.'; $('ok').focus(); return; }
+        send.disabled = true; send.textContent = 'Sending...';
+        fetch('https://iamkeyz.com/api/lead', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ firstName: $('fn').value, mobile: $('mb').value, consent: true, source: source, website: $('ws').value })
+        }).then(function (r) { return r.json(); }).then(function (j) {
+          if (!j.ok) throw new Error(j.error || '');
+          show('done'); $('done').focus();
+        }).catch(function (x) {
+          err.textContent = x instanceof TypeError || !x.message ? 'Something went wrong. Please try again.' : x.message;
+        }).then(function () { send.disabled = false; send.textContent = 'Keep me posted'; });
       });
     })();
   </script>
