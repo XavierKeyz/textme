@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coach Xav | Book your free call</title>
+  <meta name="robots" content="noindex">
+  <!-- One question before the calendar.
+       Ready now / 30-60 days -> Calendly discovery call, with the answer filled in (a5 = 5th question on the Calendly form).
+       Not right now          -> Coach Xavier's YouTube channel. -->
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500&display=swap");
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: #000; }
+    body { min-height: 100vh; min-height: 100svh; display: flex; align-items: center; justify-content: center; padding: 32px 20px; color: #fff; font-family: Oswald, "Arial Narrow", Arial, sans-serif; font-weight: 300; text-align: center;
+      background: linear-gradient(rgba(0,0,0,.62), rgba(0,0,0,.62)), url(../background.jpg) 68% center / cover no-repeat #000; }
+    main { width: 100%; max-width: 460px; }
+    h1 { margin: 0 0 8px; font-size: 36px; font-weight: 300; text-transform: uppercase; }
+    p { margin: 0 0 24px; font-size: 21px; line-height: 1.4; }
+    a.choice { display: block; margin: 12px 0; padding: 16px 18px; border: 1px solid #fff; color: #fff; font-size: 19px; font-weight: 400; text-decoration: none; background: rgba(0,0,0,.25); }
+    a.choice.main { background: #eee; color: #000; border-color: #eee; }
+    a.choice:hover, a.choice:focus-visible { background: #fff; color: #000; outline: 2px solid #fff; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Coach Xav</h1>
+    <p>One quick question before you pick a time. WealthPlan membership is a four-figure investment. Which best describes you?</p>
+    <a class="choice main" data-answer="Ready now" href="https://calendly.com/xavierkeyz/wealthplan-club-discovery">Ready now</a>
+    <a class="choice" data-answer="Ready in 30-60 days" href="https://calendly.com/xavierkeyz/wealthplan-club-discovery">Ready in 30-60 days</a>
+    <a class="choice" href="https://www.youtube.com/@CoachXavierWP">Not right now, show me the free videos</a>
+  </main>
+  <script>
+    (function () {
+      var incoming = new URLSearchParams(window.location.search);
+      document.querySelectorAll('a[data-answer]').forEach(function (link) {
+        var url = new URL(link.href);
+        incoming.forEach(function (value, key) {
+          if (/^utm_(source|medium|campaign|content|term)$/.test(key)) url.searchParams.set(key, value);
+        });
+        if (!url.searchParams.has('utm_source')) url.searchParams.set('utm_source', 'textxavierkeyz');
+        url.searchParams.set('a5', link.getAttribute('data-answer'));
+        link.href = url.toString();
+      });
+    })();
+  </script>
+</body>
+</html>
