@@ -7,8 +7,9 @@
   <meta name="robots" content="noindex">
   <!-- One question before the calendar.
        Ready now           -> Calendly discovery call, with the answer filled in (a5 = 5th question on the Calendly form).
-       Ready in 30-60 days -> leaves a first name + number. iamkeyz.com/api/lead saves it, tags them "30-60 Day Lead" in SuperPhone
-                              and shows them on relationships.iamkeyz.com -> Leads (code: iamkeyz-site, worker/leads.ts).
+       Ready in 30-60 days -> leaves their name + number. iamkeyz.com/api/lead saves it and creates the SuperPhone contact, then the
+                              SuperPhone widget "30-60 Day Lead Widget (/qualify)" opts them in and tags them "30-60 Day Lead"
+                              (that tag starts the drip). They also show on relationships.iamkeyz.com -> Leads (code: iamkeyz-site, worker/leads.ts).
        Not right now       -> Coach Xavier's YouTube channel, with the subscribe prompt. -->
   <!-- Same country-flag phone box as textxavierkeyz.com (intl-tel-input 17.0.16, MIT) -->
   <link rel="stylesheet" href="../phone/css/intlTelInput.min.css">
@@ -28,6 +29,8 @@
     input:not([type=checkbox]) { width: 100%; padding: 14px; border: 1px solid #fff; border-radius: 0; background: rgba(0,0,0,.35); color: #fff; font: 400 19px Oswald, Arial, sans-serif; }
     input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
     input::placeholder { color: #ddd; opacity: 1; }
+    .names { display: flex; gap: 12px; }
+    .names input { min-width: 0; }
     .bar { display: flex; margin-top: 12px; border: 1px solid #fff; background: rgba(0,0,0,.35); }
     .bar .iti { flex: 1; min-width: 0; }
     .bar input:not([type=checkbox]) { border: 0; background: none; }
@@ -62,7 +65,10 @@
     </section>
     <form id="lead" hidden novalidate>
       <p>Drop your number and I'll text you when you're ready:</p>
-      <input id="fn" name="firstName" aria-label="First name" placeholder="First name" autocomplete="given-name" maxlength="60" required>
+      <div class="names">
+        <input id="fn" name="firstName" aria-label="First name" placeholder="First name" autocomplete="given-name" maxlength="60" required>
+        <input id="ln" name="lastName" aria-label="Last name" placeholder="Last name" autocomplete="family-name" maxlength="60" required>
+      </div>
       <div class="bar">
         <input id="mb" name="mobile" type="tel" inputmode="tel" aria-label="Mobile number" placeholder="Mobile #" autocomplete="tel" maxlength="25" required>
         <button id="send">SUBMIT</button>
@@ -103,22 +109,43 @@
         var code = iti.getSelectedCountryData().dialCode || '1', d = raw.replace(/\D/g, '');
         return code === '1' && d.length === 11 && d.charAt(0) === '1' ? '+' + d : '+' + code + d.replace(/^0+/, '');
       }
-      $('later').addEventListener('click', function () { show('lead'); $('fn').focus(); });
+      // SuperPhone opt-in: the same call its own widget makes on textxavierkeyz.com. If it can't be reached, the lead is already
+      // saved and iamkeyz.com adds the tag itself a minute later, so the visitor never sees an error for it.
+      var WIDGET = 'ElkJ09', CAPTCHA = '6LcNo9EiAAAAACzFDnUvDOsURB50fW0hR03_uKZe', captcha;
+      function loadCaptcha() {
+        captcha = captcha || new Promise(function (ok, no) {
+          var s = document.createElement('script');
+          s.src = 'https://www.google.com/recaptcha/api.js?render=' + CAPTCHA;
+          s.onload = function () { window.grecaptcha.ready(ok); }; s.onerror = no;
+          document.head.appendChild(s);
+        });
+        return captcha;
+      }
+      function optIn(mobile) {
+        var send = loadCaptcha().then(function () { return window.grecaptcha.execute(CAPTCHA, { action: 'submit' }); }).then(function (token) {
+          return fetch('https://superphone.io/w/' + WIDGET, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mobile: mobile, 'captcha-token': token }) });
+        }).catch(function () {});
+        return Promise.race([send, new Promise(function (ok) { setTimeout(ok, 8000); })]);
+      }
+      $('later').addEventListener('click', function () { show('lead'); $('fn').focus(); loadCaptcha().catch(function () {}); });
       $('back').addEventListener('click', function () { show('ask'); });
       $('lead').addEventListener('submit', function (e) {
         e.preventDefault();
         var err = $('err'), send = $('send');
         err.textContent = '';
         if (!$('fn').value.trim()) { err.textContent = 'Add your first name.'; $('fn').focus(); return; }
+        if (!$('ln').value.trim()) { err.textContent = 'Add your last name.'; $('ln').focus(); return; }
         if (number().replace(/\D/g, '').length < 9) { err.textContent = "That number doesn't look right. Please check it."; $('mb').focus(); return; }
         if (!$('ok').checked) { err.textContent = 'Please check the box so I can text you.'; $('ok').focus(); return; }
         send.disabled = true; send.textContent = '...';
         fetch('https://iamkeyz.com/api/lead', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ firstName: $('fn').value, mobile: number(), consent: true, source: source, website: $('ws').value })
+          body: JSON.stringify({ firstName: $('fn').value, lastName: $('ln').value, mobile: number(), consent: true, source: source, website: $('ws').value })
         }).then(function (r) { return r.json(); }).then(function (j) {
           if (!j.ok) throw new Error(j.error || '');
+          return optIn(number());
+        }).then(function () {
           show('done'); $('done').focus();
         }).catch(function (x) {
           err.textContent = x instanceof TypeError || !x.message ? 'Something went wrong. Please try again.' : x.message;
